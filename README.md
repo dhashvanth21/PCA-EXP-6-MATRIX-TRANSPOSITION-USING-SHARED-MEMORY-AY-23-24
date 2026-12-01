@@ -1,9 +1,9 @@
 # PCA-EXP-6-MATRIX-TRANSPOSITION-USING-SHARED-MEMORY-AY-23-24
-<h3>AIM:</h3>
-<h3>ENTER YOUR NAME</h3>
-<h3>ENTER YOUR REGISTER NO</h3>
-<h3>EX. NO</h3>
-<h3>DATE</h3>
+<h3>AIM: </h3>
+<h3>ENTER YOUR NAME DHASHVANTH B</h3>
+<h3>ENTER YOUR REGISTER NO 212224230064</h3>
+<h3>EX. NO 6</h3>
+<h3>DATE 2-12-2026</h3>
 <h1> <align=center> MATRIX TRANSPOSITION USING SHARED MEMORY </h3>
   Implement Matrix transposition using GPU Shared memory.</h3>
 
@@ -61,10 +61,101 @@ Google Colab with NVCC Compiler
 16. End of Algorithm
 
 ## PROGRAM:
-TYPE YOUR CODE HERE
+```
+#include <stdio.h>
+#include <cuda_runtime.h>
+
+#define N 16
+#define TILE 16
+
+// Global memory transpose
+__global__ void globalTranspose(int *a, int *b)
+{
+    int x = threadIdx.x;
+    int y = threadIdx.y;
+
+    b[x * N + y] = a[y * N + x];
+}
+
+// Shared memory transpose
+__global__ void sharedTranspose(int *a, int *b)
+{
+    __shared__ int tile[TILE][TILE + 1];
+
+    int x = threadIdx.x;
+    int y = threadIdx.y;
+
+    tile[y][x] = a[y * N + x];
+
+    __syncthreads();
+
+    b[x * N + y] = tile[x][y];
+}
+
+int main()
+{
+    int a[N * N], b[N * N];
+
+    int *d_a, *d_b;
+
+    // Initialize matrix
+    for (int i = 0; i < N * N; i++)
+        a[i] = i + 1;
+
+    cudaMalloc(&d_a, N * N * sizeof(int));
+    cudaMalloc(&d_b, N * N * sizeof(int));
+
+    cudaMemcpy(d_a, a, N * N * sizeof(int),
+               cudaMemcpyHostToDevice);
+
+    dim3 block(TILE, TILE);
+    dim3 grid(1, 1);
+
+    // Global memory execution
+    globalTranspose<<<grid, block>>>(d_a, d_b);
+    cudaDeviceSynchronize();
+
+    printf("GLOBAL MEMORY TRANSPOSE:\n");
+
+    cudaMemcpy(b, d_b, N * N * sizeof(int),
+               cudaMemcpyDeviceToHost);
+
+    for (int i = 0; i < 4; i++)
+    {
+        for (int j = 0; j < 4; j++)
+            printf("%d ", b[i * N + j]);
+        printf("\n");
+    }
+
+    // Shared memory execution
+    sharedTranspose<<<grid, block>>>(d_a, d_b);
+    cudaDeviceSynchronize();
+
+    printf("\nSHARED MEMORY TRANSPOSE:\n");
+
+    cudaMemcpy(b, d_b, N * N * sizeof(int),
+               cudaMemcpyDeviceToHost);
+
+    for (int i = 0; i < 4; i++)
+    {
+        for (int j = 0; j < 4; j++)
+            printf("%d ", b[i * N + j]);
+        printf("\n");
+    }
+
+    printf("\nMatrix Transposition Successful!\n");
+
+    cudaFree(d_a);
+    cudaFree(d_b);
+
+    return 0;
+}
+```
 
 ## OUTPUT:
-SHOW YOUR OUTPUT HERE
+<img width="460" height="542" alt="image" src="https://github.com/user-attachments/assets/79063c6b-39e6-4327-9da6-31e6d6a49e33" />
+
 
 ## RESULT:
-Thus the program has been executed by using CUDA to transpose a matrix. It is observed that there are variations shared memory and global memory implementation. The elapsed times are recorded as _______________.
+Thus the program has been executed by using CUDA to transpose a matrix. It is observed that there are variations shared memory and global memory implementation. The elapsed times are recorded as _______1929 ms
+________.
